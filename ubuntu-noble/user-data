@@ -1,0 +1,38 @@
+#cloud-config
+users:
+  - name: root
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    lock_passwd: false
+
+  - name: ubuntu
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    lock_passwd: false
+
+chpasswd:
+  list: |
+    root:123
+    ubuntu:123
+  expire: false
+
+ssh_pwauth: true
+disable_root: false
+
+runcmd:
+  # 修改 sources.list 文件，添加国内镜像源
+  - echo "deb http://mirrors.ustc.edu.cn/ubuntu/ noble main restricted universe multiverse" > /etc/apt/sources.list
+  - echo "deb http://mirrors.ustc.edu.cn/ubuntu/ noble-updates main restricted universe multiverse" >> /etc/apt/sources.list
+  - echo "deb http://mirrors.ustc.edu.cn/ubuntu/ noble-security main restricted universe multiverse" >> /etc/apt/sources.list
+  - echo "deb http://mirrors.ustc.edu.cn/ubuntu/ noble-backports main restricted universe multiverse" >> /etc/apt/sources.list
+
+  # 修改 sshd 配置，允许 root 使用密码登录
+  - sed -i 's/^#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config
+  - sed -i 's/^PasswordAuthentication no/PasswordAuthentication yes/' /etc/ssh/sshd_config
+  - systemctl restart ssh
+
+  # 更新 apt 包索引
+  - apt update
+
+  # 安装fish
+  - apt install -y fish
